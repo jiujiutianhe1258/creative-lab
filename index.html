@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f1117">
+<title>工作台</title>
+<style>
+  :root{
+    --bg:#0f1117; --card:#1a1d27; --card2:#232733; --line:#2b303d;
+    --txt:#e8eaf0; --sub:#9aa0b0; --acc:#5b8cff; --acc2:#7c5cff;
+    --ok:#3ecf8e; --warn:#ffb84d; --dng:#ff6b6b;
+    --r:16px; --sh:0 6px 20px rgba(0,0,0,.28);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:15px; line-height:1.5; overflow-x:hidden;
+    padding-bottom:calc(64px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:480px;margin:0 auto;padding:0 14px}
+  /* ===== 顶栏 ===== */
+  header{
+    position:sticky;top:0;z-index:30;background:rgba(15,17,23,.88);
+    backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
+    padding:calc(10px + env(safe-area-inset-top)) 0 10px;
+  }
+  .hrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .greet{font-size:13px;color:var(--sub)}
+  .h1{font-size:19px;font-weight:700;margin:0}
+  .h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .iconbtn{
+    width:36px;height:36px;border-radius:10px;border:1px solid var(--line);
+    background:var(--card);color:var(--txt);font-size:16px;display:grid;place-items:center;cursor:pointer
+  }
+  /* ===== 通用卡片 ===== */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:12px 0;box-shadow:var(--sh)}
+  .card h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;justify-content:space-between}
+  .card h3 .more{font-size:12px;color:var(--sub);font-weight:400;cursor:pointer}
+  .sec-title{font-size:12px;color:var(--sub);margin:16px 0 4px;padding-left:2px;letter-spacing:.5px}
+  .empty{color:var(--sub);font-size:13px;text-align:center;padding:16px 0}
+  .btn{
+    border:0;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;
+    background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff
+  }
+  .btn.ghost{background:var(--card2);color:var(--sub);border:1px solid var(--line)}
+  .btn.dng{background:var(--dng)}
+  .row{display:flex;gap:8px;align-items:center}
+  .grow{flex:1}
+  input,textarea,select{
+    width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;
+    color:var(--txt);padding:10px 12px;font-size:14px;font-family:inherit;outline:none
+  }
+  input:focus,textarea:focus{border-color:var(--acc)}
+  /* ===== 页面切换 ===== */
+  .page{display:none;animation:fade .25s ease}
+  .page.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  /* ===== 首页：日期+天气位 ===== */
+  .hero{
+    background:linear-gradient(135deg,#1e2a4a,#241d3d);border:1px solid #333a52;
+    border-radius:18px;padding:16px;margin-top:12px;box-shadow:var(--sh)
+  }
+  .hero .d{font-size:12px;color:#a9b6d9}
+  .hero .t{font-size:22px;font-weight:700;margin:4px 0 10px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat{background:rgba(255,255,255,.06);border-radius:12px;padding:10px 6px;text-align:center}
+  .stat b{display:block;font-size:20px;line-height:1.2}
+  .stat i{font-style:normal;font-size:11px;color:#a9b6d9}
+  /* ===== 快捷宫格 ===== */
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .qbtn{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 4px;
+    text-align:center;cursor:pointer;transition:.15s
+  }
+  .qbtn:active{transform:scale(.95);border-color:var(--acc)}
+  .qbtn .e{font-size:20px}
+  .qbtn .n{font-size:11px;color:var(--sub);margin-top:4px}
+  /* ===== 任务 ===== */
+  .task{
+    display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:10px;
+    background:var(--card2);margin-bottom:7px;border:1px solid transparent
+  }
+  .task.done .tx{text-decoration:line-through;color:var(--sub)}
+  .task .ck{
+    width:20px;height:20px;border-radius:6px;border:2px solid var(--sub);flex:0 0 auto;margin-top:2px;
+    cursor:pointer;display:grid;place-items:center;font-size:12px;transition:.15s
+  }
+  .task.done .ck{background:var(--ok);border-color:var(--ok);color:#0f1117}
+  .task .body{flex:1;min-width:0}
+  .task .tx{word-break:break-word;font-size:14px}
+  .task .meta{font-size:11px;color:var(--sub);margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .tag{padding:1px 7px;border-radius:6px;font-size:10px;font-weight:600}
+  .t-高{background:rgba(255,107,107,.15);color:#ff8f8f}
+  .t-中{background:rgba(255,184,77,.15);color:#ffca7a}
+  .t-低{background:rgba(62,207,142,.15);color:#7ee0b4}
+  .pri-l{border-left:3px solid var(--dng)}
+  .pri-m{border-left:3px solid var(--warn)}
+  .pri-l2{border-left:3px solid var(--ok)}
+  .task .del{color:var(--sub);cursor:pointer;font-size:15px;padding:0 2px}
+  .overdue{color:var(--dng)}
+  /* ===== 番茄钟 ===== */
+  .timer-wrap{text-align:center;padding:10px 0}
+  .ring{position:relative;width:200px;height:200px;margin:6px auto 12px}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .num{
+    position:absolute;inset:0;display:grid;place-items:center;font-size:38px;font-weight:700;
+    font-variant-numeric:tabular-nums
+  }
+  .ring .lbl{position:absolute;bottom:38px;left:0;right:0;font-size:11px;color:var(--sub)}
+  .chips{display:flex;gap:6px;justify-content:center;margin-bottom:10px}
+  .chip{padding:5px 12px;border-radius:20px;font-size:12px;background:var(--card2);border:1px solid var(--line);color:var(--sub);cursor:pointer}
+  .chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  /* ===== 笔记 ===== */
+  .notes{display:grid;gap:8px}
+  .note{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px;cursor:pointer}
+  .note .nt{font-weight:600;font-size:14px;margin-bottom:4px}
+  .note .nb{font-size:12px;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .note .nd{font-size:10px;color:var(--sub);margin-top:6px}
+  /* ===== 习惯 ===== */
+  .habit{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:8px}
+  .habit .hh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .habit .hn{font-weight:600;font-size:14px}
+  .habit .streak{font-size:11px;color:var(--warn)}
+  .days{display:flex;gap:4px;margin-top:9px}
+  .day{
+    flex:1;aspect-ratio:1/1.15;border-radius:6px;background:#2a2f3d;display:grid;place-items:center;
+    font-size:9px;color:var(--sub);cursor:pointer;max-width:34px
+  }
+  .day.on{background:var(--ok);color:#0f1117;font-weight:700}
+  .day.today{outline:2px solid var(--acc)}
+  /* ===== 底部导航 ===== */
+  nav{
+    position:fixed;bottom:0;left:0;right:0;z-index:40;background:rgba(20,22,30,.95);
+    backdrop-filter:blur(12px);border-top:1px solid var(--line);
+    display:flex;padding:6px 0 calc(6px + env(safe-area-inset-bottom))
+  }
+  nav button{
+    flex:1;background:0;border:0;color:var(--sub);font-size:10px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 0
+  }
+  nav button .e{font-size:20px;line-height:1}
+  nav button.on{color:var(--acc)}
+  /* ===== 弹窗 ===== */
+  .mask{
+    position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:none;
+    align-items:flex-end;justify-content:center
+  }
+  .mask.on{display:flex}
+  .sheet{
+    background:var(--card);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+    width:100%;max-width:480px;max-height:86vh;overflow:auto;animation:up .25s ease
+  }
+  @keyframes up{from{transform:translateY(30px);opacity:.5}to{transform:none;opacity:1}}
+  .sheet h3{margin:0 0 12px;font-size:16px}
+  .fld{margin-bottom:10px}
+  .fld label{font-size:12px;color:var(--sub);display:block;margin-bottom:5px}
+  .seg{display:flex;gap:6px}
+  .seg div{flex:1;text-align:center;padding:8px;border-radius:9px;background:var(--card2);border:1px solid var(--line);font-size:13px;color:var(--sub);cursor:pointer}
+  .seg div.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .bar{height:6px;background:#2a2f3d;border-radius:4px;overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:4px;transition:.4s}
+  .toast{
+    position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.85);
+    color:#fff;padding:9px 16px;border-radius:20px;font-size:13px;z-index:99;opacity:0;transition:.25s;pointer-events:none
+  }
+  .toast.on{opacity:1}
+  .fab{
+    position:fixed;right:calc(50% - 220px);bottom:calc(76px + env(safe-area-inset-bottom));z-index:35;
+    width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));
+    color:#fff;font-size:26px;border:0;display:grid;place-items:center;box-shadow:0 6px 16px rgba(91,140,255,.4);cursor:pointer
+  }
+  @media(max-width:480px){.fab{right:18px}}
+  .mini{font-size:11px;color:var(--sub)}
+  .krow{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin:5px 0}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hrow">
+    <div>
+      <div class="greet" id="greet">你好</div>
+      <h1 class="h1"><span id="headTitle">今日工作台</span></h1>
+    </div>
+    <button class="iconbtn" onclick="App.exportData()" title="备份数据">⤓</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ========== 首页 ========== -->
+  <section class="page on" id="p-home">
+    <div class="hero">
+      <div class="d" id="todayStr"></div>
+      <div class="t" id="quoteTx">专注当下，把重要的事做完</div>
+      <div class="stats">
+        <div class="stat"><b id="s-task">0</b><i>今日待办</i></div>
+        <div class="stat"><b id="s-pomo">0</b><i>专注番茄</i></div>
+        <div class="stat"><b id="s-habit">0</b><i>习惯完成</i></div>
+      </div>
+    </div>
+
+    <div class="sec-title">快捷入口</div>
+    <div class="grid4">
+      <div class="qbtn" onclick="Task.openEdit()"><div class="e">➕</div><div class="n">加任务</div></div>
+      <div class="qbtn" onclick="App.go('pomo')"><div class="e">🍅</div><div class="n">番茄钟</div></div>
+      <div class="qbtn" onclick="Note.openEdit()"><div class="e">📝</div><div class="n">记笔记</div></div>
+      <div class="qbtn" onclick="App.go('habit')"><div class="e">🔥</div><div class="n">习惯</div></div>
+    </div>
+
+    <div class="card">
+      <h3>今日待办 <span class="more" onclick="App.go('task')">全部 ›</span></h3>
+      <div id="homeTasks"></div>
+    </div>
+
+    <div class="card">
+      <h3>今日进度</h3>
+      <div class="krow"><span>任务完成</span><span id="pTaskTx">0/0</span></div>
+      <div class="bar"><i id="pTask" style="width:0"></i></div>
+      <div class="krow" style="margin-top:10px"><span>习惯打卡</span><span id="pHabitTx">0/0</span></div>
+      <div class="bar"><i id="pHabit" style="width:0"></i></div>
+    </div>
+  </section>
+
+  <!-- ========== 任务 ========== -->
+  <section class="page" id="p-task">
+    <div class="card">
+      <div class="row">
+        <input class="grow" id="quickAdd" placeholder="快速添加任务，回车即可" onkeydown="if(event.key==='Enter')Task.quick()">
+        <button class="btn" onclick="Task.quick()">添加</button>
+      </div>
+    </div>
+    <div class="chips" id="taskFilter">
+      <div class="chip on" data-f="today">今天</div>
+      <div class="chip" data-f="all">全部</div>
+      <div class="chip" data-f="active">未完成</div>
+      <div class="chip" data-f="done">已完成</div>
+    </div>
+    <div id="taskList"></div>
+  </section>
+
+  <!-- ========== 番茄钟 ========== -->
+  <section class="page" id="pomo">
+    <div class="card">
+      <div class="timer-wrap">
+        <div class="chips" id="pomoMode">
+          <div class="chip on" data-m="focus">专注</div>
+          <div class="chip" data-m="short">短休</div>
+          <div class="chip" data-m="long">长休</div>
+        </div>
+        <div class="ring">
+          <svg width="200" height="200" viewBox="0 0 200 200">
+            <circle cx="100" cy="100" r="88" fill="none" stroke="#2a2f3d" stroke-width="10"/>
+            <circle id="ringFg" cx="100" cy="100" r="88" fill="none" stroke="url(#gr)" stroke-width="10"
+                    stroke-linecap="round" stroke-dasharray="552.9" stroke-dashoffset="0"/>
+            <defs><linearGradient id="gr" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#7c5cff"/>
+            </linearGradient></defs>
+          </svg>
+          <div class="num" id="pomoNum">25:00</div>
+          <div class="lbl" id="pomoLbl">准备开始</div>
+        </div>
+        <div class="row" style="justify-content:center">
+          <button class="btn" id="pomoBtn" onclick="Pomo.toggle()">开始专注</button>
+          <button class="btn ghost" onclick="Pomo.reset()">重置</button>
+        </div>
+        <div class="mini" style="margin-top:12px" id="pomoToday">今日已完成 0 个番茄 · 累计 0 分钟</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>近 7 天专注</h3>
+      <div id="pomoWeek"></div>
+    </div>
+  </section>
+
+  <!-- ========== 笔记 ========== -->
+  <section class="page" id="p-note">
+    <div class="row" style="margin:10px 0">
+      <input class="grow" id="noteSearch" placeholder="搜索笔记…" oninput="Note.render()">
+      <button class="btn" onclick="Note.openEdit()">新建</button>
+    </div>
+    <div class="notes" id="noteList"></div>
+  </section>
+
+  <!-- ========== 习惯 ========== -->
+  <section class="page" id="p-habit">
+    <div class="card">
+      <div class="row">
+        <input class="grow" id="habitName" placeholder="新习惯名称，如：早起">
+        <button class="btn" onclick="Habit.add()">添加</button>
+      </div>
+    </div>
+    <div id="habitList"></div>
+    <div class="card">
+      <h3>近 30 天概览</h3>
+      <div id="habitStat"></div>
+    </div>
+  </section>
+</main>
+
+<button class="fab" id="fab" onclick="Fab.action()">＋</button>
+
+<nav id="nav">
+  <button data-p="home" class="on" onclick="App.go('home')"><span class="e">🏠</span>首页</button>
+  <button data-p="task" onclick="App.go('task')"><span class="e">✅</span>任务</button>
+  <button data-p="pomo" onclick="App.go('pomo')"><span class="e">🍅</span>专注</button>
+  <button data-p="note" onclick="App.go('note')"><span class="e">📝</span>笔记</button>
+  <button data-p="habit" onclick="App.go('habit')"><span class="e">🔥</span>习惯</button>
+</nav>
+
+<!-- 任务编辑弹窗 -->
+<div class="mask" id="m-task">
+  <div class="sheet">
+    <h3 id="taskEditTitle">新建任务</h3>
+    <div class="fld"><label>任务内容</label><input id="e-tx" placeholder="要做什么？"></div>
+    <div class="fld"><label>优先级</label>
+      <div class="seg" id="e-pri">
+        <div data-v="低">低</div><div data-v="中" class="on">中</div><div data-v="高">高</div>
+      </div>
+    </div>
+    <div class="fld"><label>截止日期</label><input type="date" id="e-date"></div>
+    <div class="fld"><label>备注</label><input id="e-note" placeholder="可选"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn grow" onclick="Task.save()">保存</button>
+      <button class="btn ghost" onclick="App.close('m-task')">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 笔记编辑弹窗 -->
+<div class="mask" id="m-note">
+  <div class="sheet">
+    <h3>编辑笔记</h3>
+    <div class="fld"><input id="n-title" placeholder="标题"></div>
+    <div class="fld"><textarea id="n-body" rows="8" placeholder="写点什么…"></textarea></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn grow" onclick="Note.save()">保存</button>
+      <button class="btn ghost" onclick="App.close('m-note')">取消</button>
+      <button class="btn dng" id="n-del" onclick="Note.del()">删</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= 存储层 ================= */
+const KEY='workbench_v1';
+const DB={
+  data:null,
+  def(){return{tasks:[],notes:[],habits:[],pomo:{focus:25*60,short:5*60,long:15*60},
+    logs:{},pomoLog:{},quoteIdx:0}},
+  load(){try{this.data=Object.assign(this.def(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){this.data=this.def()}return this.data},
+  save(){localStorage.setItem(KEY,JSON.stringify(this.data))},
+  export(){const b=new Blob([JSON.stringify(this.data,null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);
+    a.download='工作台备份_'+new Date().toISOString().slice(0,10)+'.json';a.click()}
+};
+const d=()=>DB.load();
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>new Date().toISOString().slice(0,10);
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ================= 通用 ================= */
+const App={
+  page:'home',
+  go(p){
+    document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id==='p-'+p));
+    document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+    this.page=p;
+    document.getElementById('headTitle').textContent=
+      ({home:'今日工作台',task:'任务清单',pomo:'专注计时',note:'我的笔记',habit:'习惯打卡'})[p];
+    document.getElementById('fab').style.display=(p==='home'||p==='task'||p==='note'||p==='habit')?'grid':'none';
+    Home.render();Task.render();Note.render();Habit.render();Pomo.renderWeek();
+    window.scrollTo(0,0);
+  },
+  open(id){document.getElementById(id).classList.add('on')},
+  close(id){document.getElementById(id).classList.remove('on')},
+  toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');
+    clearTimeout(this._t);this._t=setTimeout(()=>t.classList.remove('on'),1600)},
+  exportData(){DB.export();this.toast('备份已导出')}
+};
+const Fab={action(){({home:()=>Task.openEdit(),task:()=>Task.openEdit(),note:()=>Note.openEdit(),habit:()=>{}})[App.page]()}};
+
+/* ================= 首页 ================= */
+const QUOTES=['专注当下，把重要的事做完','完成比完美更重要','一次只做一件事','今天的努力，是明天的底气',
+  '先啃最难的那只青蛙','小步快跑，持续迭代','别让忙碌掩盖了没有进展','把时间花在真正重要的事上',
+  '自律即自由','行动是治愈焦虑的良药'];
+const Home={
+  render(){
+    const n=new Date(),w=['日','一','二','三','四','五','六'][n.getDay()];
+    document.getElementById('todayStr').textContent=`${n.getFullYear()}年${n.getMonth()+1}月${n.getDate()}日 星期${w}`;
+    const h=n.getHours();
+    document.getElementById('greet').textContent=h<6?'夜深了':h<11?'早上好':h<14?'中午好':h<18?'下午好':'晚上好';
+    if(!this._q||this._qd!==today()){this._q=QUOTES[new Date().getDate()%QUOTES.length];this._qd=today()}
+    document.getElementById('quoteTx').textContent=this._q;
+
+    const td=today(),all=d().tasks;
+    const todayTasks=all.filter(t=>!t.date||t.date<=td);
+    const undone=todayTasks.filter(t=>!t.done);
+    const doneN=todayTasks.filter(t=>t.done).length;
+    document.getElementById('s-task').textContent=undone.length;
+    document.getElementById('s-pomo').textContent=(d().pomoLog[td]||[]).length;
+    document.getElementById('s-habit').textContent=d().habits.filter(h=>(h.days||[]).includes(td)).length;
+
+    const tl=document.getElementById('homeTasks');
+    const show=[...undone].sort((a,b)=>({高:0,中:1,低:2}[a.pri]-{高:0,中:1,低:2}[b.pri])).slice(0,5);
+    tl.innerHTML=show.length?show.map(t=>this._th(t)).join(''):
+      `<div class="empty">${todayTasks.length?'今日任务已全部完成 🎉':'还没有任务，点上方 ＋ 添加'}</div>`;
+
+    const tot=todayTasks.length;
+    document.getElementById('pTask').style.width=tot?Math.round(doneN/tot*100)+'%':'0';
+    document.getElementById('pTaskTx').textContent=doneN+'/'+tot;
+    const hs=d().habits,hd=hs.filter(h=>(h.days||[]).includes(td)).length;
+    document.getElementById('pHabit').style.width=hs.length?Math.round(hd/hs.length*100)+'%':'0';
+    document.getElementById('pHabitTx').textContent=hd+'/'+hs.length;
+  },
+  _th(t){
+    const od=t.date&&t.date<today()&&!t.done;
+    return `<div class="task ${t.done?'done':''} pri-${({高:'l',中:'m',低:'l2'})[t.pri]}">
+      <div class="ck" onclick="Task.toggle('${t.id}')">${t.done?'✓':''}</div>
+      <div class="body" onclick="Task.openEdit('${t.id}')">
+        <div class="tx">${esc(t.tx)}</div>
+        <div class="meta"><span class="tag t-${t.pri}">${t.pri}</span>
+        ${t.date?`<span class="${od?'overdue':''}">${od?'已逾期 ':''}${t.date.slice(5)}</span>`:''}</div>
+      </div></div>`;
+  }
+};
+
+/* ================= 任务 ================= */
+const Task={
+  filter:'today',editId:null,
+  quick(){
+    const i=document.getElementById('quickAdd'),v=i.value.trim();
+    if(!v)return;
+    d().tasks.unshift({id:uid(),tx:v,pri:'中',date:today(),note:'',done:false,ct:Date.now()});
+    DB.save();i.value='';this.render();Home.render();App.toast('已添加');
+  },
+  toggle(id){const t=d().tasks.find(x=>x.id===id);if(t){t.done=!t.done;t.dt=t.done?Date.now():null;DB.save();this.render();Home.render()}},
+  del(id){if(!confirm('删除这条任务？'))return;d().tasks=d().tasks.filter(x=>x.id!==id);DB.save();this.render();Home.render()},
+  openEdit(id){
+    this.editId=id||null;const t=id?d().tasks.find(x=>x.id===id):null;
+    document.getElementById('taskEditTitle').textContent=t?'编辑任务':'新建任务';
+    document.getElementById('e-tx').value=t?t.tx:'';
+    document.getElementById('e-date').value=t?(t.date||''):today();
+    document.getElementById('e-note').value=t?(t.note||''):'';
+    this._pri=t?t.pri:'中';
+    document.querySelectorAll('#e-pri div').forEach(x=>x.classList.toggle('on',x.dataset.v===this._pri));
+    App.open('m-task');
+  },
+  save(){
+    const tx=document.getElementById('e-tx').value.trim();
+    if(!tx){App.toast('请输入内容');return}
+    const o={tx,pri:this._pri,date:document.getElementById('e-date').value,
+      note:document.getElementById('e-note').value.trim()};
+    if(this.editId){Object.assign(d().tasks.find(x=>x.id===this.editId),o)}
+    else{d().tasks.unshift(Object.assign({id:uid(),done:false,ct:Date.now()},o))}
+    DB.save();App.close('m-task');this.render();Home.render();App.toast('已保存');
+  },
+  render(){
+    const td=today(),L=d().tasks;let list;
+    if(this.filter==='today')list=L.filter(t=>!t.date||t.date<=td&&!t.done||t.date===td);
+    else if(this.filter==='active')list=L.filter(t=>!t.done);
+    else if(this.filter==='done')list=L.filter(t=>t.done);
+    else list=L;
+    const rank={高:0,中:1,低:2};
+    list=list.slice().sort((a,b)=>(a.done-b.done)||(rank[a.pri]-rank[b.pri])||(b.ct-a.ct));
+    const el=document.getElementById('taskList');
+    el.innerHTML=list.length?list.map(t=>{
+      const od=t.date&&t.date<td&&!t.done;
+      return `<div class="task ${t.done?'done':''} pri-${({高:'l',中:'m',低:'l2'})[t.pri]}">
+        <div class="ck" onclick="Task.toggle('${t.id}')">${t.done?'✓':''}</div>
+        <div class="body" onclick="Task.openEdit('${t.id}')">
+          <div class="tx">${esc(t.tx)}</div>
+          <div class="meta"><span class="tag t-${t.pri}">${t.pri}</span>
+          ${t.date?`<span class="${od?'overdue':''}">${od?'逾期 ':'📅 '}${t.date.slice(5)}</span>`:''}
+          ${t.note?`<span>📎 ${esc(t.note.slice(0,12))}</span>`:''}</div>
+        </div><div class="del" onclick="Task.del('${t.id}')">✕</div></div>`}).join(''):
+      `<div class="empty">${({today:'今天没有任务',all:'还没有任务',active:'没有未完成的任务',done:'还没有完成的任务'})[this.filter]}</div>`;
+  }
+};
+document.querySelectorAll('#e-pri div').forEach(x=>x.onclick=()=>{
+  Task._pri=x.dataset.v;document.querySelectorAll('#e-pri div').forEach(y=>y.classList.toggle('on',y===x))});
+document.querySelectorAll('#taskFilter .chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('#taskFilter .chip').forEach(y=>y.classList.remove('on'));
+  c.classList.add('on');Task.filter=c.dataset.f;Task.render()});
+
+/* ================= 番茄钟 ================= */
+const Pomo={
+  mode:'focus',left:25*60,timer:null,
+  cfg(){return{focus:d().pomo.focus,short:d().pomo.short,long:d().pomo.long}},
+  fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},
+  tick(){
+    this.left--;
+    if(this.left<=0){
+      clearInterval(this.timer);this.timer=null;
+      if(this.mode==='focus'){
+        const L=d().pomoLog[today()]=d().pomoLog[today()]||[];
+        L.push({t:Date.now(),m:Math.round(this.cfg().focus/60)});DB.save();
+        App.toast('🎉 专注完成，休息一下');this._beep();
+      }else{App.toast('休息结束，继续加油');this._beep()}
+      this.left=this.cfg()[this.mode];this.render();Home.render();
+    }
+    this.render();
+  },
+  _beep(){
+    try{const c=new (window.AudioContext||webkitAudioContext)();
+      [0,.25,.5].forEach(t=>{const o=c.createOscillator(),g=c.createGain();
+        o.connect(g);g.connect(c.destination);o.frequency.value=880;
+        g.gain.setValueAtTime(.25,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.01,c.currentTime+t+.2);
+        o.start(c.currentTime+t);o.stop(c.currentTime+t+.2)}) }catch(e){}
+  },
+  toggle(){
+    if(this.timer){clearInterval(this.timer);this.timer=null;document.getElementById('pomoBtn').textContent='继续';
+      document.getElementById('pomoLbl').textContent='已暂停';return}
+    this.timer=setInterval(()=>this.tick(),1000);
+    document.getElementById('pomoBtn').textContent='暂停';
+    document.getElementById('pomoLbl').textContent=this.mode==='focus'?'专注中…':'休息中';
+  },
+  reset(){clearInterval(this.timer);this.timer=null;this.left=this.cfg()[this.mode];
+    document.getElementById('pomoBtn').textContent='开始专注';document.getElementById('pomoLbl').textContent='已重置';this.render()},
+  setMode(m){if(this.timer){clearInterval(this.timer);this.timer=null;
+    document.getElementById('pomoBtn').textContent='开始专注'}
+    this.mode=m;this.left=this.cfg()[m];this.render()},
+  render(){
+    document.getElementById('pomoNum').textContent=this.fmt(this.left);
+    const tot=this.cfg()[this.mode];
+    document.getElementById('ringFg').style.strokeDashoffset=552.9*(1-this.left/tot);
+    const L=d().pomoLog[today()]||[],min=L.reduce((s,x)=>s+x.m,0);
+    document.getElementById('pomoToday').textContent=`今日已完成 ${L.length} 个番茄 · 累计 ${min} 分钟`;
+  },
+  renderWeek(){
+    const el=document.getElementById('pomoWeek');if(!el)return;
+    const arr=[];
+    for(let i=6;i>=0;i--){const dt=new Date(Date.now()-i*864e5),k=dt.toISOString().slice(0,10);
+      const L=d().pomoLog[k]||[];arr.push({k,w:'日一二三四五六'[dt.getDay()],n:L.length,m:L.reduce((s,x)=>s+x.m,0)})}
+    const mx=Math.max(1,...arr.map(a=>a.n));
+    el.innerHTML=arr.map(a=>`<div style="display:flex;align-items:center;gap:8px;margin:6px 0">
+      <span class="mini" style="width:16px">${a.w}</span>
+      <div class="bar" style="flex:1;margin:0"><i style="width:${Math.round(a.n/mx*100)}%"></i></div>
+      <span class="mini" style="width:56px;text-align:right">${a.n}个/${a.m}分</span></div>`).join('');
+  }
+};
+document.querySelectorAll('#pomoMode .chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('#pomoMode .chip').forEach(y=>y.classList.remove('on'));
+  c.classList.add('on');Pomo.setMode(c.dataset.m)});
+
+/* ================= 笔记 ================= */
+const Note={
+  editId:null,
+  openEdit(id){this.editId=id||null;const n=id?d().notes.find(x=>x.id===id):null;
+    document.getElementById('n-title').value=n?n.t:'';
+    document.getElementById('n-body').value=n?n.b:'';
+    document.getElementById('n-del').style.display=n?'block':'none';App.open('m-note')},
+  save(){
+    const t=document.getElementById('n-title').value.trim(),b=document.getElementById('n-body').value;
+    if(!t&&!b.trim()){App.toast('内容为空');return}
+    if(this.editId){const n=d().notes.find(x=>x.id===this.editId);n.t=t||'无标题';n.b=b;n.u=Date.now()}
+    else d().notes.unshift({id:uid(),t:t||'无标题',b,ct:Date.now(),u:Date.now()});
+    DB.save();App.close('m-note');this.render();App.toast('已保存');
+  },
+  del(){if(!confirm('删除这条笔记？'))return;d().notes=d().notes.filter(x=>x.id!==this.editId);
+    DB.save();App.close('m-note');this.render()},
+  render(){
+    const q=(document.getElementById('noteSearch').value||'').trim().toLowerCase();
+    let L=d().notes.slice().sort((a,b)=>b.u-a.u);
+    if(q)L=L.filter(n=>(n.t+n.b).toLowerCase().includes(q));
+    document.getElementById('noteList').innerHTML=L.length?L.map(n=>
+      `<div class="note" onclick="Note.openEdit('${n.id}')">
+        <div class="nt">${esc(n.t)}</div>
+        <div class="nb">${esc(n.b.slice(0,80)||'（空）')}</div>
+        <div class="nd">${new Date(n.u).toLocaleDateString('zh-CN')}</div></div>`).join(''):
+      `<div class="empty">${q?'没有匹配的笔记':'还没有笔记，点上方＋新建'}</div>`;
+  }
+};
+
+/* ================= 习惯 ================= */
+const Habit={
+  add(){
+    const i=document.getElementById('habitName'),v=i.value.trim();
+    if(!v){App.toast('请输入名称');return}
+    d().habits.push({id:uid(),n:v,days:[],ct:Date.now()});DB.save();i.value='';this.render();Home.render();
+  },
+  toggle(id,ds){
+    const h=d().habits.find(x=>x.id===id);if(!h)return;
+    h.days=h.days||[];
+    const i=h.days.indexOf(ds);
+    if(i>-1)h.days.splice(i,1);else h.days.push(ds);
+    DB.save();this.render();Home.render();
+  },
+  del(id){if(!confirm('删除这个习惯？打卡记录也会清除'))return;
+    d().habits=d().habits.filter(x=>x.id!==id);DB.save();this.render();Home.render()},
+  streak(h){
+    let s=0;const dt=new Date();
+    for(let i=0;i<400;i++){
+      const k=dt.toISOString().slice(0,10);
+      if(h.days.includes(k)){s++;dt.setDate(dt.getDate()-1)}
+      else{if(i===0){dt.setDate(dt.getDate()-1);continue}break}
+    }
+    return s;
+  },
+  render(){
+    const td=today();
+    document.getElementById('habitList').innerHTML=d().habits.length?d().habits.map(h=>{
+      let cells='';
+      for(let i=6;i>=0;i--){
+        const dt=new Date(Date.now()-i*864e5),k=dt.toISOString().slice(0,10);
+        cells+=`<div class="day ${h.days.includes(k)?'on':''} ${k===td?'today':''}" onclick="Habit.toggle('${h.id}','${k}')">${'日一二三四五六'[dt.getDay()]}</div>`;
+      }
+      const sk=this.streak(h);
+      return `<div class="habit">
+        <div class="hh"><span class="hn">${esc(h.n)}</span>
+        <span class="row"><span class="streak">🔥 连续${sk}天</span>
+        <span class="mini" onclick="Habit.del('${h.id}')" style="cursor:pointer">✕</span></span></div>
+        <div class="days">${cells}</div></div>`}).join(''):
+      `<div class="empty">还没有习惯，上方添加一个吧</div>`;
+    const el=document.getElementById('habitStat');
+    el.innerHTML=d().habits.length?d().habits.map(h=>{
+      let c=0;for(let i=0;i<30;i++){const k=new Date(Date.now()-i*864e5).toISOString().slice(0,10);
+        if(h.days.includes(k))c++}
+      return `<div class="krow"><span>${esc(h.n)}</span><span>30天 ${c} 次 · ${Math.round(c/30*100)}%</span></div>
+        <div class="bar"><i style="width:${Math.round(c/30*100)}%"></i></div>`}).join(''):'';
+  }
+};
+
+/* ================= 启动 ================= */
+DB.load();
+// 首次使用给点示例
+if(!localStorage.getItem(KEY+'_init')){
+  const t=today();
+  d().tasks.push(
+    {id:uid(),tx:'熟悉一下这个工作台',pri:'中',date:t,note:'左滑/点✕删除',done:false,ct:Date.now()},
+    {id:uid(),tx:'添加今天的待办',pri:'高',date:t,note:'',done:false,ct:Date.now()-1},
+    {id:uid(),tx:'完成第一个番茄钟',pri:'低',date:t,note:'',done:true,ct:Date.now()-2,dt:Date.now()});
+  d().habits.push({id:uid(),n:'早起',days:[t],ct:Date.now()},{id:uid(),n:'运动30分钟',days:[],ct:Date.now()});
+  DB.save();localStorage.setItem(KEY+'_init','1');
+}
+App.go('home');
+</script>
+</body>
+</html>
